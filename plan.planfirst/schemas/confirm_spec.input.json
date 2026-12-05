@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "properties": {
+    "spec": {
+      "type": "string",
+      "description": "定稿的需求文案正文：写清「我以为你要什么」，包含需求理解、输入输出、边界与不做的事。最多 4000 字。"
+    },
+    "summary": {
+      "type": "string",
+      "description": "一句话摘要，显示在确认提示的标题上，不超过 80 字。"
+    },
+    "waitSeconds": {
+      "type": "integer",
+      "description": "等待用户确认的秒数，默认 90，范围 5-100。超时返回 timeout。"
+    }
+  },
+  "required": ["spec"]
+}

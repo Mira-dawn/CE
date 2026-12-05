@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>先问后做</title>
+<link rel="stylesheet" href="/__aicode/theme.css">
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px 16px 40px;
+    font: 14px/1.6 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg, #fff); color: var(--text, #1a1a1a);
+  }
+  h1 { font-size: 17px; margin: 0 0 4px; }
+  .sub { color: var(--text-secondary, #6b7280); font-size: 12px; margin-bottom: 18px; }
+  .card {
+    border: 1px solid var(--border, #e5e7eb); border-radius: 12px;
+    padding: 14px 14px 6px; margin-bottom: 14px;
+    background: var(--surface, transparent);
+  }
+  .card h2 { font-size: 13px; margin: 0 0 10px; color: var(--text-secondary, #6b7280); font-weight: 600; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
+  .row + .row { border-top: 1px dashed var(--border, #e5e7eb); }
+  .label { flex: 1; min-width: 0; }
+  .label b { display: block; font-weight: 500; }
+  .label small { color: var(--text-secondary, #6b7280); font-size: 12px; }
+  .switch { position: relative; width: 46px; height: 27px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute; inset: 0; border-radius: 999px; cursor: pointer;
+    background: var(--border-strong, #d1d5db); transition: background .18s;
+  }
+  .slider::before {
+    content: ""; position: absolute; width: 21px; height: 21px; border-radius: 50%;
+    left: 3px; top: 3px; background: #fff; transition: transform .18s;
+    box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  }
+  .switch input:checked + .slider { background: var(--accent, #2563eb); }
+  .switch input:checked + .slider::before { transform: translateX(19px); }
+  input[type="number"], textarea {
+    width: 100%; font: inherit; padding: 8px 10px; border-radius: 8px;
+    border: 1px solid var(--border, #e5e7eb);
+    background: var(--input-bg, transparent); color: inherit;
+  }
+  textarea { min-height: 84px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+  .actions { display: flex; gap: 10px; margin-top: 6px; }
+  button {
+    font: inherit; padding: 9px 16px; border-radius: 9px; cursor: pointer;
+    border: 1px solid var(--border, #e5e7eb); background: var(--surface, transparent); color: inherit;
+  }
+  button.primary { background: var(--accent, #2563eb); border-color: transparent; color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
+  .pill {
+    display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px;
+    border: 1px solid var(--border, #e5e7eb);
+  }
+  .pill.on { background: rgba(37,99,235,.12); border-color: transparent; color: var(--accent, #2563eb); }
+  .pill.off { color: var(--text-secondary, #6b7280); }
+  .log { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--text-secondary, #6b7280); }
+  .log div { padding: 3px 0; border-bottom: 1px dashed var(--border, #e5e7eb); word-break: break-all; }
+  .log div:last-child { border-bottom: 0; }
+  .hint { font-size: 12px; color: var(--text-secondary, #6b7280); margin: 6px 0 0; }
+</style>
+</head>
+<body>
+  <h1>先问后做</h1>
+  <div class="sub">未批准前拦截写文件与执行命令；每轮对话自动复位。</div>
+
+  <div class="card">
+    <h2>闸门</h2>
+    <div class="row">
+      <div class="label"><b>启用强制拦截</b><small>关闭后 AI 可自由执行，仅保留技能规范</small></div>
+      <label class="switch"><input type="checkbox" id="enabled"><span class="slider"></span></label>
+    </div>
+    <div class="row">
+      <div class="label"><b>只读工具不拦截</b><small>允许 AI 读代码、搜文件、提反问来产出方案</small></div>
+      <label class="switch"><input type="checkbox" id="allowReadOnly"><span class="slider"></span></label>
+    </div>
+    <div class="row">
+      <div class="label"><b>启用需求文案闸门</b><small>未确认文案前一律拦截，防止理解偏差就动手</small></div>
+      <label class="switch"><input type="checkbox" id="requireSpec"><span class="slider"></span></label>
+    </div>
+    <div class="row">
+      <div class="label"><b>本轮全部豁免</b><small>临时放行当前所有工具，调试用</small></div>
+      <label class="switch"><input type="checkbox" id="exemptRuns"><span class="slider"></span></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>受管控工具</h2>
+    <textarea id="guardedTools" spellcheck="false" placeholder="每行一个工具名"></textarea>
+    <p class="hint">每行一个，与宿主工具名一致，例如 writeFile / editFile / Bash / terminal。</p>
+  </div>
+
+  <div class="card">
+    <h2>批准等待</h2>
+    <div class="row">
+      <div class="label"><b>等待秒数</b><small>超时返回 timeout，AI 保持方案等待</small></div>
+      <input type="number" id="approvalWaitSeconds" min="5" max="100" step="5" style="width:96px;flex:none">
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>当前状态</h2>
+    <div class="row">
+      <div class="label"><b>需求文案</b><small id="specSummary">无</small></div>
+      <span class="pill off" id="specPill">未确认</span>
+    </div>
+    <div class="row">
+      <div class="label"><b>本轮</b><small id="runId">—</small></div>
+      <span class="pill off" id="approvedPill">未批准</span>
+    </div>
+    <div class="row">
+      <div class="label"><b>等待中的方案</b><small id="pendingSummary">无</small></div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="btnConfirmSpec" disabled>确认文案</button>
+      <button class="primary" id="btnApprove" disabled>同意</button>
+      <button id="btnReject" disabled>驳回</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>最近记录</h2>
+    <div class="log" id="log"><div>加载中…</div></div>
+  </div>
+
+  <div class="actions">
+    <button class="primary" id="btnSave">保存</button>
+    <button id="btnReload">刷新</button>
+  </div>
+
+<script src="/__aicode/aicode.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const guarded = $('guardedTools');
+
+  function toast(text) {
+    try { aicode.toast(text); } catch (e) { /* 宿主未提供 */ }
+  }
+
+  function fill(cfg, state) {
+    $('enabled').checked = !!cfg.enabled;
+    $('allowReadOnly').checked = !!cfg.allowReadOnly;
+    $('requireSpec').checked = cfg.requireSpec !== false;
+    $('exemptRuns').checked = !!cfg.exemptRuns;
+    $('approvalWaitSeconds').value = cfg.approvalWaitSeconds;
+    guarded.value = (cfg.guardedTools || []).join('\n');
+
+    $('runId').textContent = state.runId ? state.runId.slice(0, 18) : '未开始';
+    const pill = $('approvedPill');
+    pill.textContent = state.approved ? '已批准' : '未批准';
+    pill.className = 'pill ' + (state.approved ? 'on' : 'off');
+    $('pendingSummary').textContent = state.pendingSummary || '无';
+
+    const specPill = $('specPill');
+    specPill.textContent = state.specConfirmed ? '已确认' : '未确认';
+    specPill.className = 'pill ' + (state.specConfirmed ? 'on' : 'off');
+    $('specSummary').textContent = state.specSummary
+      || (state.specText ? String(state.specText).slice(0, 40) : '无');
+
+    $('btnConfirmSpec').disabled = !state.specWaiting;
+    $('btnApprove').disabled = !state.waiting;
+    $('btnReject').disabled = !state.waiting && !state.specWaiting;
+
+    const box = $('log');
+    box.textContent = '';
+    const rows = state.decisions || [];
+    if (!rows.length) {
+      const d = document.createElement('div');
+      d.textContent = '暂无记录';
+      box.appendChild(d);
+    } else {
+      rows.forEach((item) => {
+        const d = document.createElement('div');
+        const time = String(item.at || '').slice(11, 19);
+        const parts = [time, item.kind || ''];
+        if (item.tool) parts.push(item.tool);
+        if (item.summary) parts.push(item.summary);
+        d.textContent = parts.filter(Boolean).join(' · ');
+        box.appendChild(d);
+      });
+    }
+  }
+
+  async function refresh() {
+    const state = await aicode.invoke('ui.status', {});
+    fill(state.config, state);
+  }
+
+  $('btnSave').onclick = async () => {
+    const payload = {
+      enabled: $('enabled').checked,
+      allowReadOnly: $('allowReadOnly').checked,
+      requireSpec: $('requireSpec').checked,
+      exemptRuns: $('exemptRuns').checked,
+      approvalWaitSeconds: Number($('approvalWaitSeconds').value) || 90,
+      guardedTools: guarded.value.split('\n').map((s) => s.trim()).filter(Boolean),
+    };
+    const res = await aicode.invoke('ui.config.save', { config: payload });
+    toast('已保存');
+    fill(res.config, { runId: '', approved: false, waiting: false, decisions: [] });
+    await refresh();
+  };
+
+  $('btnReload').onclick = () => refresh().then(() => toast('已刷新'));
+
+  $('btnConfirmSpec').onclick = async () => {
+    await aicode.invoke('ui.confirm_spec', {});
+    toast('文案已确认');
+    await refresh();
+  };
+
+  $('btnApprove').onclick = async () => {
+    await aicode.invoke('ui.approve', {});
+    toast('已批准');
+    await refresh();
+  };
+
+  $('btnReject').onclick = async () => {
+    await aicode.invoke('ui.reject', {});
+    toast('已驳回');
+    await refresh();
+  };
+
+  $('exemptRuns').onchange = async (e) => {
+    await aicode.invoke('ui.exempt.toggle', { value: e.target.checked });
+    toast(e.target.checked ? '本轮已豁免' : '豁免已取消');
+  };
+
+  refresh().catch((err) => toast('加载失败：' + (err && err.message ? err.message : err)));
+})();
+</script>
+</body>
+</html>

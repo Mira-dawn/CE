@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "properties": {
+    "verbose": {
+      "type": "boolean",
+      "description": "为 true 时附带最近 20 条拦截与批准记录。"
+    }
+  }
+}

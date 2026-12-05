@@ -1,0 +1,18 @@
+{
+  "type": "object",
+  "properties": {
+    "summary": {
+      "type": "string",
+      "description": "方案一句话摘要，显示在批准提示的标题里，不超过 80 字。"
+    },
+    "detail": {
+      "type": "string",
+      "description": "方案要点：改哪些文件、怎么做、如何验证。显示在提示正文，不超过 500 字。"
+    },
+    "waitSeconds": {
+      "type": "integer",
+      "description": "等待用户点按钮的秒数，默认 90，范围 5-100。超时返回 timeout。"
+    }
+  },
+  "required": ["summary"]
+}

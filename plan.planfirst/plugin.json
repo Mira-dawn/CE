@@ -1,0 +1,93 @@
+{
+  "manifestVersion": 1,
+  "id": "plan.planfirst",
+  "name": {
+    "default": "Plan First",
+    "zh-CN": "先问后做"
+  },
+  "version": "1.1.1",
+  "publisher": "mira-dawn",
+  "repository": "https://github.com/Mira-dawn/CE",
+  "description": {
+    "default": "Force every development request through plan-first workflow: propose a plan, ask clarifying questions with selectable options, and only touch files after explicit approval.",
+    "zh-CN": "把「先给方案 → 结构化反问 → 用户同意 → 才开始执行」固化为强制流程：未获批准前拦截写文件与跑命令，每轮对话自动复位批准状态。"
+  },
+  "license": "MIT",
+  "engines": {
+    "pluginApi": "^1.0.0"
+  },
+  "icon": "book",
+  "runtime": {
+    "type": "javascript",
+    "entry": "dist/main.js",
+    "resident": true
+  },
+  "contributes": {
+    "configPage": "pages/panel.html",
+    "skills": [
+      {
+        "id": "plan-first",
+        "file": "skills/plan-first/SKILL.md"
+      }
+    ],
+    "tools": [
+      {
+        "id": "confirm_spec",
+        "title": {
+          "default": "Confirm requirement spec",
+          "zh-CN": "确认需求文案"
+        },
+        "description": {
+          "default": "Write your understanding of the user's requirement as a spec, ask about anything unclear with askUserQuestion, then call this to get the spec confirmed. Must be confirmed before proposing a plan or touching files.",
+          "zh-CN": "把「我以为用户要什么」写成需求文案，不确定处用 askUserQuestion 反问，定稿后调用本工具请用户确认。确认前不得出方案或改文件。"
+        },
+        "inputSchema": "schemas/confirm_spec.input.json",
+        "handler": "tools.confirm_spec"
+      },
+      {
+        "id": "request_approval",
+        "title": {
+          "default": "Request plan approval",
+          "zh-CN": "请求方案批准"
+        },
+        "description": {
+          "default": "Submit the plan you just wrote and wait for the user to approve it. Call this after presenting the plan and after clarifying questions are answered, before any file edit or command. Returns approved / rejected / timeout.",
+          "zh-CN": "提交刚写好的方案并等待用户点「同意」。在输出方案、反问结束之后调用，早于任何文件改动或命令执行。返回 approved / rejected / timeout。"
+        },
+        "inputSchema": "schemas/request_approval.input.json",
+        "handler": "tools.request_approval"
+      },
+      {
+        "id": "status",
+        "title": {
+          "default": "Plan gate status",
+          "zh-CN": "流程闸门状态"
+        },
+        "description": {
+          "default": "Show whether the gate is enabled, whether the current run is approved, which tools are guarded, and recent decisions.",
+          "zh-CN": "查看闸门是否启用、当前轮次是否已批准、受管控的工具清单与最近拦截记录。"
+        },
+        "inputSchema": "schemas/status.input.json",
+        "handler": "tools.status"
+      }
+    ],
+    "hooks": [
+      {
+        "id": "gate",
+        "event": "agent.tool.before",
+        "handler": "hooks.gate",
+        "mode": "transform"
+      },
+      {
+        "id": "reset",
+        "event": "agent.run.started",
+        "handler": "hooks.reset"
+      },
+      {
+        "id": "boot",
+        "event": "app.started",
+        "handler": "hooks.boot"
+      }
+    ]
+  }
+}
